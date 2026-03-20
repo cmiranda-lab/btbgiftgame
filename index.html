@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Bob the Broker — Interactive Comic</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Bangers&family=Kalam:wght@400;700&display=swap');
+:root {
+  --bg:#140b09;
+  --panel:#26110f;
+  --panel-2:#341714;
+  --text:#fff4ea;
+  --muted:#f0cdb5;
+  --accent:#ff9d2e;
+  --accent-2:#7b52ff;
+  --checkpoint:#ff9d2e;
+  --checkpoint-2:#ffd37b;
+  --good:#41d87f;
+  --bad:#ff5c5c;
+  --line:rgba(255,255,255,.14);
+  --shadow:0 24px 60px rgba(0,0,0,.42);
+}
+*{box-sizing:border-box}
+body:before{content:'';position:fixed;inset:0;pointer-events:none;opacity:.18;background-image:radial-gradient(circle at 20% 20%, rgba(255,216,120,.35) 0 2px, transparent 2px),radial-gradient(circle at 80% 30%, rgba(255,255,255,.18) 0 1.5px, transparent 1.5px),linear-gradient(135deg, transparent 0 46%, rgba(255,157,46,.06) 46% 54%, transparent 54% 100%);background-size:24px 24px,18px 18px,100% 100%;mix-blend-mode:screen}
+html,body{margin:0;height:100%;font-family:'Comic Sans MS','Trebuchet MS',Arial,sans-serif;background:radial-gradient(circle at top,#6f35b8 0%, #4b237f 26%, #24103f 58%, #14091f 100%);color:var(--text)}
+button{font:inherit}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 420px;min-height:100vh;position:relative}
+.app:before{content:"";position:fixed;right:0;top:0;bottom:0;width:38vw;max-width:680px;background:
+linear-gradient(rgba(74,34,132,.72),rgba(35,15,63,.86)),
+url('assets/bg/bg-halftone-purple.jpg') center/cover no-repeat;border-left:1px solid rgba(255,255,255,.08);z-index:-1}
+.stage{padding:18px;display:flex;flex-direction:column;gap:14px}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;background:linear-gradient(180deg,rgba(101,57,166,.82),rgba(45,24,84,.88));border:1px solid var(--line);border-radius:22px;padding:14px 18px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.topbar:before{content:"";position:absolute;inset:auto -10% 0 auto;width:280px;height:280px;background:radial-gradient(circle,rgba(255,157,46,.18),transparent 62%);pointer-events:none}
+.brand{display:flex;gap:12px;align-items:center}
+.badge{width:52px;height:52px;border-radius:14px;background:linear-gradient(135deg,#ffe56b,#ff9d2e 60%,#ff5b2e);display:grid;place-items:center;color:#3b1800;font-weight:900;font-family:'Comic Sans MS',cursive;font-size:1.25rem;box-shadow:0 0 0 3px #2b0f0d,0 10px 24px rgba(0,0,0,.28)}
+.meta h1{margin:0;font-size:1.2rem;font-family:'Comic Sans MS','Trebuchet MS',cursive;color:#ffb347;text-shadow:2px 2px 0 #491400,4px 4px 0 rgba(0,0,0,.25);letter-spacing:.02em}
+.meta p{margin:4px 0 0;color:#ffd8b7;font-size:.95rem}
+.progress-wrap{display:flex;align-items:center;gap:10px;min-width:220px}
+.progress{height:10px;background:rgba(255,255,255,.08);border-radius:999px;overflow:hidden;flex:1;border:1px solid var(--line)}
+.progress > span{display:block;height:100%;background:linear-gradient(90deg,var(--accent),#ffd15a);width:0%}
+.counter{font-size:.9rem;color:var(--muted);min-width:58px;text-align:right}
+.viewer{flex:1;display:grid;place-items:center;background:
+linear-gradient(180deg,rgba(16,9,8,.56),rgba(0,0,0,.28));border:2px solid rgba(255,157,46,.24);border-radius:28px;padding:18px;box-shadow:var(--shadow);min-height:400px;position:relative}
+.viewer:after{content:"";position:absolute;inset:10px;border-radius:22px;border:1px solid rgba(255,255,255,.06);pointer-events:none}
+.viewer img{max-width:100%;max-height:64vh;border-radius:18px;box-shadow:0 18px 40px rgba(0,0,0,.4);object-fit:contain;background:#120d0b;border:4px solid #f7d466}
+.controls{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap}
+.btn{border:none;border-radius:16px;padding:12px 16px;background:var(--panel-2);color:var(--text);cursor:pointer;border:2px solid rgba(255,255,255,.1);transition:.18s transform,.18s opacity,.18s background;font-family:'Comic Sans MS','Trebuchet MS',cursive;font-weight:800;letter-spacing:.02em}
+.btn:hover{transform:translateY(-1px) scale(1.01);background:#4a211b;box-shadow:0 10px 20px rgba(0,0,0,.22)}
+.btn.primary{background:linear-gradient(135deg,var(--accent),#ffbb49);color:#351400;font-weight:900;box-shadow:0 10px 24px rgba(255,157,46,.24)}
+.btn.secondary{background:linear-gradient(135deg,#ff9d2e,#7b52ff);font-weight:800;box-shadow:0 10px 24px rgba(123,82,255,.20)}
+.btn.ghost{background:transparent}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.sidebar{background:linear-gradient(180deg,rgba(94,48,160,.94),rgba(44,22,84,.96));border-left:1px solid var(--line);padding:18px;display:flex;flex-direction:column;gap:14px;position:relative}
+.sidebar:before{content:"";position:absolute;inset:0;background:url('assets/bg/bg-pop-red-2.jpg') center/cover no-repeat;opacity:.12;mix-blend-mode:screen;pointer-events:none}
+.panel{background:linear-gradient(180deg,rgba(106,54,176,.82),rgba(71,26,118,.90));border:2px solid rgba(255,187,73,.16);border-radius:24px;padding:18px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.panel:before{content:"";position:absolute;inset:0 0 auto 0;height:6px;background:linear-gradient(90deg,var(--accent),#ffe56b,transparent)}
+.panel:after{content:"";position:absolute;right:-30px;bottom:-30px;width:120px;height:120px;border-radius:50%;background:radial-gradient(circle,rgba(255,230,107,.14),transparent 65%);pointer-events:none}
+.panel h2,.panel h3{margin:0 0 10px;font-family:'Comic Sans MS','Trebuchet MS',cursive;color:#ffb347;text-shadow:1px 1px 0 #391100}
+.panel p{margin:0;color:var(--muted);line-height:1.45}
+.kicker{display:inline-flex;align-items:center;gap:8px;font-size:.84rem;text-transform:uppercase;letter-spacing:.08em;color:#ffe59a;margin-bottom:8px;font-weight:900}
+.choice-list{display:grid;gap:10px;margin-top:14px}.quiz-card .choice-list{margin-bottom:8px}
+.choice{text-align:left;border:2px solid rgba(255,255,255,.08);padding:13px 15px;border-radius:16px;background:linear-gradient(180deg,#8e4df0,#ff9d2e);color:var(--text);cursor:pointer;display:block;box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
+.choice:hover{background:#3a251f}
+.choice.correct{border-color:rgba(59,199,115,.5);background:rgba(59,199,115,.16)}
+.choice.wrong{border-color:rgba(255,92,92,.45);background:rgba(255,92,92,.14)}
+.result{margin-top:12px;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid var(--line);display:none}
+.scorebox{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stat{background:rgba(255,255,255,.05);border:1px solid var(--line);padding:12px;border-radius:16px;text-align:center}
+.stat strong{display:block;font-size:1.35rem}
+.stat span{display:block}
+.mini{font-size:.88rem;color:var(--muted)}
+.notice{border-left:4px solid var(--accent);padding-left:12px}
+.quiz-screen{position:fixed;inset:0;background:rgba(14,9,8,.82);backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;padding:24px;z-index:30}
+.quiz-card{width:min(920px,100%);max-height:min(92vh,980px);overflow:auto;background:linear-gradient(180deg,rgba(116,74,190,.98),rgba(63,34,122,.99)), url('assets/bg/bg-halftone-purple.jpg') center/cover no-repeat !important;border:2px solid rgba(255,187,73,.24);border-radius:30px;box-shadow:var(--shadow);padding:30px;position:relative}.quiz-card:before{content:"";position:absolute;inset:0;background:linear-gradient(135deg,rgba(123,82,255,.10),rgba(255,157,46,.06)), url('assets/bg/bg-halftone-purple.jpg') center/cover no-repeat;mix-blend-mode:screen;opacity:.18;pointer-events:none}
+.quiz-top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}
+.quiz-card h2{margin:0;font-size:1.8rem;font-family:'Comic Sans MS','Trebuchet MS',cursive;color:#ffb347;text-shadow:2px 2px 0 #491400}
+.quiz-card p{margin:6px 0 0;color:var(--muted);line-height:1.45}
+.quiz-progress{height:10px;border-radius:999px;overflow:hidden;background:rgba(255,255,255,.08);border:1px solid var(--line);margin:18px 0 8px}
+.quiz-progress > span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent-2),#c5b7ff)}
+.quiz-meta{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:.92rem;margin-bottom:18px}
+.quiz-question{font-size:1.4rem;font-weight:900;margin-bottom:14px;color:#fff0c7;text-shadow:2px 2px 0 #3f1000}
+.quiz-actions{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:22px;position:relative;z-index:2}
+.feedback{min-height:52px;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid var(--line);color:var(--muted);margin-top:18px}
+.feedback.good{border-color:rgba(59,199,115,.45);background:rgba(59,199,115,.12);color:#d9ffe7}
+.feedback.bad{border-color:rgba(255,92,92,.45);background:rgba(255,92,92,.12);color:#ffe1e1}
+.summary-list{display:grid;gap:10px;margin:16px 0}
+.summary-item{padding:14px 16px;border-radius:16px;background:rgba(255,255,255,.06);border:1px solid var(--line)}
+#quizSummaryTitle{font-size:3.2rem;line-height:.95;color:#ffe56b;text-transform:uppercase;
+text-shadow:3px 3px 0 #4a1500,6px 6px 0 rgba(0,0,0,.25),0 0 18px rgba(255,157,46,.18);
+letter-spacing:.06em;transform:rotate(-1deg);display:inline-block}
+#quizExplain{margin:14px 0 0 0}
+
+.checkpoint-panel{border:2px solid rgba(255,157,46,.45);background:
+linear-gradient(180deg,rgba(0,208,255,.12),rgba(123,82,255,.10) 65%,rgba(255,255,255,.03));box-shadow:0 0 0 1px rgba(255,157,46,.18),0 18px 40px rgba(0,0,0,.35)}
+.checkpoint-panel:before{height:6px;background:linear-gradient(90deg,var(--accent),var(--accent-2))}
+.checkpoint-panel .kicker{color:var(--checkpoint-2);font-weight:800}
+.checkpoint-panel h3{font-size:1.15rem}
+.checkpoint-panel .notice{border-left:4px solid var(--checkpoint);color:#fff2dd}
+.choice{font-weight:600}
+.choice.correct{border-color:rgba(65,216,127,.62);background:rgba(65,216,127,.22)}
+.choice.wrong{border-color:rgba(255,92,92,.5);background:rgba(255,92,92,.16)}
+
+
+.meta h1,.quiz-card h2,.quiz-question,#quizSummaryTitle,.badge,.btn,.kicker,.checkpoint-panel h3{
+  font-family:'Bangers','Impact','Arial Black',sans-serif !important;
+}
+.meta p,.panel p,.mini,.choice,.feedback,.counter,.quiz-meta,.summary-item,.notice,body{
+  font-family:'Kalam','Trebuchet MS',Arial,sans-serif !important;
+}
+
+
+.viewer img.first-page{object-fit:contain;object-position:center top;max-height:64vh;transform:none;}
+
+@media (max-width: 980px){
+  .app{grid-template-columns:1fr}
+  .sidebar{border-left:none;border-top:1px solid var(--line)}
+  .viewer img{max-height:56vh}
+  .quiz-card{padding:20px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <main class="stage">
+    <div class="topbar">
+      <div class="brand">
+        <div class="badge">B</div>
+        <div class="meta">
+          <h1>Bob the Broker — Interactive Comic</h1>
+          <p>Read the story, hit the checkpoints, then launch the final quiz at the end.</p>
+        </div>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress"><span id="progressBar"></span></div>
+        <div class="counter" id="pageCounter">1 / 23</div>
+      </div>
+    </div>
+
+    <div class="viewer">
+      <img id="comicImage" alt="Comic page" src="assets/page-01.jpg" />
+    </div>
+
+    <div class="controls">
+      <div class="btn-row">
+        <button class="btn" id="prevBtn">← Previous</button>
+        <button class="btn primary" id="nextBtn">Next →</button>
+      </div>
+      <div class="btn-row">
+        <button class="btn ghost" id="restartBtn">Restart</button>
+        <button class="btn secondary" id="jumpQuizBtn" style="display:none;">Final Quiz</button>
+      </div>
+    </div>
+  </main>
+
+  <aside class="sidebar">
+    <section class="panel">
+      <div class="kicker">Progress</div>
+      <div class="scorebox">
+        <div class="stat"><strong id="scoreValue">0</strong><span class="mini">correct</span></div>
+        <div class="stat"><strong id="checksValue">0</strong><span class="mini">checkpoints</span></div>
+        <div class="stat"><strong id="quizValue">0</strong><span class="mini">quiz score</span></div>
+      </div>
+    </section>
+
+    <section class="panel checkpoint-panel" id="checkpointPanel" style="display:none;">
+      <div class="kicker">⚡ Checkpoint</div>
+      <h3 id="checkpointTitle"></h3>
+      <p class="notice" id="checkpointQuestion"></p>
+      <div class="choice-list" id="checkpointChoices"></div>
+
+    </section>
+  </aside>
+</div>
+
+<div class="quiz-screen" id="quizScreen">
+  <div class="quiz-card">
+    <div class="quiz-top">
+      <div>
+        <div class="kicker">Final quiz</div>
+        <h2>Gift Shipment Accuracy Quiz</h2>
+        <p>Answer each question, move forward, then see your final score.</p>
+      </div>
+      <button class="btn ghost" id="closeQuizBtn">Close</button>
+    </div>
+
+    <div class="quiz-progress"><span id="quizProgressBar"></span></div>
+    <div class="quiz-meta">
+      <span id="quizStep">Question 1 / 6</span>
+      <span id="quizRunningScore">Score: 0</span>
+    </div>
+
+    <div id="quizQuestionView">
+      <div class="quiz-question" id="quizQuestionText"></div>
+      <div class="choice-list" id="quizChoices"></div>
+      <div class="feedback bad" id="quizExplain" style="display:none;"></div>
+      <div class="quiz-actions">
+        <button class="btn" id="quizPrevBtn">← Previous question</button>
+        <button class="btn primary" id="quizNextBtn" disabled>Next question →</button>
+      </div>
+    </div>
+
+    <div id="quizSummaryView" style="display:none;">
+      <div class="quiz-question" id="quizSummaryTitle">Quiz complete.</div>
+      <p id="quizSummaryLead"></p>
+      <div class="feedback good" id="quizTakeaway">Most important takeaway: private to private, until €45, mention “Gift”.</div>
+      <div class="quiz-actions">
+        <div></div>
+        <div class="btn-row">
+          <button class="btn primary" id="restartBtnSummary">Home</button>
+          <button class="btn" id="finishQuizBtn">Back to story</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+
+<script>
+const pages = [{"title": "Cover", "caption": "Meet Bob the Broker — defender of accurate declarations."}, {"title": "The office", "caption": "Bob is in the middle of a normal day when a problem lands on his desk."}, {"title": "The alert", "caption": "A gift shipment needs help. Something is missing."}, {"title": "The call to action", "caption": "Bob steps in — because customs accuracy starts with details."}, {"title": "Transformation", "caption": "From broker to comic-book hero. Same mission, louder cape."}, {"title": "The problem board", "caption": "A gift shipment with missing or incorrect information can stall the whole flow."}, {"title": "Checkpoint", "caption": "Bob spots the issue: the declaration is incomplete."}, {"title": "Investigating", "caption": "He starts digging for the real missing pieces."}, {"title": "Accuracy matters", "caption": "Without accuracy, clearance gets messy fast."}, {"title": "Face-off", "caption": "The villain is confusion: vague details, weak declarations, bad assumptions."}, {"title": "What’s missing?", "caption": "Bob asks the right question — what exactly is not declared correctly?"}, {"title": "Good data appears", "caption": "Now the shipment has the information it should have had from the start."}, {"title": "Decision point", "caption": "With complete details, Bob can move from doubt to clearance."}, {"title": "Released", "caption": "That green badge is the reward for getting it right."}, {"title": "Victory", "caption": "Shipment cleared. Bob did it."}, {"title": "Back to normal", "caption": "Hero work done. Back to the desk."}, {"title": "The sandwich scene", "caption": "Calm after the storm."}, {"title": "Manager check-in", "caption": "Even heroes get follow-up questions."}, {"title": "Gift shipment rules", "caption": "Here comes the big rule card. This is the part people need to remember."}, {"title": "On the road", "caption": "Meanwhile, operations keep moving."}, {"title": "Thank you, Bob", "caption": "The customer gets the package. Accuracy wins."}, {"title": "Rules recap", "caption": "Private to private. Up to €45. Mention “Gift”."}, {"title": "The end", "caption": "Nothing beats accuracy."}];
+const checkpoints = [{"page": 7, "title": "Checkpoint 1 — What is Bob reacting to?", "question": "Why is this shipment in trouble?", "options": ["The item is too heavy for road transport", "The declaration is missing key information", "The package has the wrong van route", "The customer changed address after delivery"], "answer": 1}, {"page": 11, "title": "Checkpoint 2 — Accuracy check", "question": "What is the best broker instinct here?", "options": ["Release it quickly and fix details later", "Guess the missing information from context", "Stop and confirm the declaration details properly", "Ask the customer to call again next week"], "answer": 2}, {"page": 13, "title": "Checkpoint 3 — What unlocked the shipment?", "question": "Why can Bob move forward now?", "options": ["Because the shipment was relabelled as urgent", "Because all required declaration details are now present", "Because the manager approved an exception", "Because the consignee signed a waiver"], "answer": 1}, {"page": 19, "title": "Checkpoint 4 — Gift shipment rules", "question": "Which wording should be clearly shown on the declaration for this shipment type?", "options": ["Sample", "Gift", "Personal", "Promo material"], "answer": 1}];
+const finalQuiz = [
+  {q:"Which issue kicks off Bob’s mission in the comic?",options:["Late pickup request","Incomplete declaration","Damaged outer box","Missing invoice number only"],a:1,explain:"The story starts because the declaration is incomplete, not because of a transport issue."},
+  {q:"What should a broker do when declaration details are unclear?",options:["Assume the most common answer","Release first, correct later","Confirm the missing details properly","Ignore minor differences"],a:2,explain:"The correct move is to stop and confirm the details properly before clearance."},
+  {q:"A gift shipment must be:",options:["Private to private","Business to private","Business to business","Any sender type is fine"],a:0,explain:"The correct answer is private to private."},
+  {q:"What value threshold applies here?",options:["€22","€45","€100","€150"],a:1,explain:"The correct answer is until €45."},
+  {q:"What wording should appear on the declaration for this scenario?",options:["Sample","Household goods","Gift","Promo material"],a:2,explain:"The declaration should clearly mention 'Gift'."},
+  {q:"Which set captures the key elements to declare a gift shipment?",options:["Private to private, until €45, mention 'Gift'","Business sender, no value cap, mention 'Personal'","Private to private, until €150, mention 'Sample'","Business to private, until €45, no wording needed"],a:0,explain:"This is the full rule set: private to private, until €45, mention 'Gift'."}
+];
+
+let currentPage = 1;
+let score = 0;
+let completedCheckpoints = new Set();
+let checkpointAnswered = {};
+let finalQuizScore = 0;
+let quizIndex = 0;
+let quizAnswers = new Array(finalQuiz.length).fill(null);
+
+const comicImage = document.getElementById('comicImage');
+const pageCounter = document.getElementById('pageCounter');
+const progressBar = document.getElementById('progressBar');
+const prevBtn = document.getElementById('prevBtn');
+const nextBtn = document.getElementById('nextBtn');
+const restartBtn = document.getElementById('restartBtn');
+const jumpQuizBtn = document.getElementById('jumpQuizBtn');
+const scoreValue = document.getElementById('scoreValue');
+const checksValue = document.getElementById('checksValue');
+const quizValue = document.getElementById('quizValue');
+
+const checkpointPanel = document.getElementById('checkpointPanel');
+const checkpointTitle = document.getElementById('checkpointTitle');
+const checkpointQuestion = document.getElementById('checkpointQuestion');
+const checkpointChoices = document.getElementById('checkpointChoices');
+
+const quizScreen = document.getElementById('quizScreen');
+const closeQuizBtn = document.getElementById('closeQuizBtn');
+const quizProgressBar = document.getElementById('quizProgressBar');
+const quizStep = document.getElementById('quizStep');
+const quizRunningScore = document.getElementById('quizRunningScore');
+const quizQuestionView = document.getElementById('quizQuestionView');
+const quizSummaryView = document.getElementById('quizSummaryView');
+const quizQuestionText = document.getElementById('quizQuestionText');
+const quizChoices = document.getElementById('quizChoices');
+const quizPrevBtn = document.getElementById('quizPrevBtn');
+const quizNextBtn = document.getElementById('quizNextBtn');
+const quizSummaryLead = document.getElementById('quizSummaryLead');
+const finishQuizBtn = document.getElementById('finishQuizBtn');
+const restartBtnSummary = document.getElementById('restartBtnSummary');
+const quizExplain = document.getElementById('quizExplain');
+const quizSummaryTitle = document.getElementById('quizSummaryTitle');
+
+function recomputeQuizScore(){
+  finalQuizScore = quizAnswers.reduce((acc, ans, idx) => acc + (ans === finalQuiz[idx].a ? 1 : 0), 0);
+  quizValue.textContent = finalQuizScore;
+}
+
+function renderPage() {
+  comicImage.src = 'assets/page-' + String(currentPage).padStart(2,'0') + '.jpg';
+  comicImage.classList.toggle('first-page', currentPage === 1);
+  pageCounter.textContent = currentPage + ' / ' + pages.length;
+  progressBar.style.width = ((currentPage / pages.length) * 100) + '%';
+  prevBtn.disabled = currentPage === 1;
+  const activeCheckpoint = checkpoints.find(c => c.page === currentPage);
+  nextBtn.disabled = currentPage === pages.length || (activeCheckpoint && checkpointAnswered[currentPage] === undefined);
+  jumpQuizBtn.style.display = currentPage === pages.length ? 'inline-flex' : 'none';
+  scoreValue.textContent = score;
+  checksValue.textContent = completedCheckpoints.size;
+  quizValue.textContent = finalQuizScore;
+  renderCheckpoint();
+}
+
+function renderCheckpoint() {
+  const cp = checkpoints.find(c => c.page === currentPage);
+  if (!cp) {
+    checkpointPanel.style.display = 'none';
+    return;
+  }
+  checkpointPanel.style.display = 'block';
+  checkpointTitle.textContent = cp.title;
+  checkpointQuestion.textContent = cp.question;
+  checkpointChoices.innerHTML = '';
+  const selected = checkpointAnswered[cp.page];
+
+  cp.options.forEach((opt, idx) => {
+    const btn = document.createElement('button');
+    btn.className = 'choice';
+    btn.textContent = opt;
+    if (selected !== undefined) {
+      btn.disabled = true;
+      if (selected === cp.answer && idx === cp.answer) btn.classList.add('correct');
+      if (selected !== cp.answer) {
+        if (idx === selected) btn.classList.add('wrong');
+        if (idx === cp.answer) btn.classList.add('correct');
+      }
+    }
+    btn.addEventListener('click', () => {
+      if (checkpointAnswered[cp.page] !== undefined) return;
+      checkpointAnswered[cp.page] = idx;
+      completedCheckpoints.add(cp.page);
+      if (idx === cp.answer) score += 1;
+      renderPage();
+    });
+    checkpointChoices.appendChild(btn);
+  });
+}
+
+function openQuiz(){
+  quizScreen.style.display = 'flex';
+  renderQuizQuestion();
+}
+
+function closeQuiz(){
+  quizScreen.style.display = 'none';
+}
+
+function renderQuizQuestion(){
+  recomputeQuizScore();
+  quizQuestionView.style.display = 'block';
+  quizSummaryView.style.display = 'none';
+
+  const item = finalQuiz[quizIndex];
+  const answered = quizAnswers[quizIndex] !== null;
+
+  quizQuestionText.textContent = item.q;
+  quizStep.textContent = 'Question ' + (quizIndex + 1) + ' / ' + finalQuiz.length;
+  quizRunningScore.textContent = 'Score: ' + finalQuizScore;
+  quizProgressBar.style.width = (((quizIndex + 1) / finalQuiz.length) * 100) + '%';
+  quizPrevBtn.disabled = quizIndex === 0;
+  quizNextBtn.disabled = !answered;
+  quizNextBtn.textContent = quizIndex === finalQuiz.length - 1 ? 'Finish quiz' : 'Next question →';
+
+  quizChoices.innerHTML = '';
+  item.options.forEach((opt, idx) => {
+    const btn = document.createElement('button');
+    btn.className = 'choice';
+    btn.textContent = opt;
+    if (answered) {
+      btn.disabled = true;
+      if (idx === item.a) btn.classList.add('correct');
+      else if (idx === quizAnswers[quizIndex]) btn.classList.add('wrong');
+    }
+    btn.addEventListener('click', () => {
+      if (quizAnswers[quizIndex] !== null) return;
+      quizAnswers[quizIndex] = idx;
+      renderQuizQuestion();
+    });
+    quizChoices.appendChild(btn);
+  });
+
+  if (answered && quizAnswers[quizIndex] !== item.a) {
+    quizExplain.style.display = 'block';
+    quizExplain.textContent = 'Correct answer: ' + item.options[item.a] + '. ' + item.explain;
+  } else {
+    quizExplain.style.display = 'none';
+    quizExplain.textContent = '';
+  }
+}
+
+function renderQuizSummary(){
+  recomputeQuizScore();
+  quizQuestionView.style.display = 'none';
+  quizSummaryView.style.display = 'block';
+  quizStep.textContent = 'Quiz complete';
+  quizRunningScore.textContent = 'Final score: ' + finalQuizScore + ' / ' + finalQuiz.length;
+  quizProgressBar.style.width = '100%';
+
+  let title = 'ROOKIE BROKER';
+  if (finalQuizScore === finalQuiz.length) title = 'GIFT GUARDIAN';
+  else if (finalQuizScore >= finalQuiz.length - 1) title = 'CLEARANCE CRUSADER';
+  else if (finalQuizScore >= Math.ceil(finalQuiz.length * 0.66)) title = 'DECLARATION DEFENDER';
+  else if (finalQuizScore >= Math.ceil(finalQuiz.length * 0.5)) title = 'CHECKPOINT COMMANDER';
+
+  quizSummaryTitle.textContent = title;
+  quizSummaryLead.textContent = 'You scored ' + finalQuizScore + ' out of ' + finalQuiz.length + '.';
+  const takeaway = document.getElementById('quizTakeaway');
+  if (takeaway) takeaway.textContent = 'Most important takeaway: private to private, until €45, mention “Gift”.';
+}
+
+function resetWholeExperience(){
+  currentPage = 1;
+  score = 0;
+  completedCheckpoints = new Set();
+  checkpointAnswered = {};
+  finalQuizScore = 0;
+  quizIndex = 0;
+  quizAnswers = new Array(finalQuiz.length).fill(null);
+  renderPage();
+  closeQuiz();
+}
+
+prevBtn.addEventListener('click', () => {
+  if (currentPage > 1) {
+    currentPage -= 1;
+    renderPage();
+  }
+});
+
+nextBtn.addEventListener('click', () => {
+  if (!nextBtn.disabled && currentPage < pages.length) {
+    currentPage += 1;
+    renderPage();
+  }
+});
+
+restartBtn.addEventListener('click', resetWholeExperience);
+jumpQuizBtn.addEventListener('click', openQuiz);
+closeQuizBtn.addEventListener('click', closeQuiz);
+
+quizPrevBtn.addEventListener('click', () => {
+  if (quizIndex > 0) {
+    quizIndex -= 1;
+    renderQuizQuestion();
+  }
+});
+
+quizNextBtn.addEventListener('click', () => {
+  if (quizAnswers[quizIndex] === null) return;
+  if (quizIndex === finalQuiz.length - 1) {
+    renderQuizSummary();
+  } else {
+    quizIndex += 1;
+    renderQuizQuestion();
+  }
+});
+
+finishQuizBtn.addEventListener('click', closeQuiz);
+restartBtnSummary.addEventListener('click', (e) => {
+  e.preventDefault();
+  resetWholeExperience();
+  window.scrollTo(0,0);
+});
+
+renderPage();
+</script>
+
+
+</body>
+</html>
